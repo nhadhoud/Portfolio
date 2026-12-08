@@ -30,23 +30,19 @@ element('text',{x:315,y:425,fill:'#6b7b90','font-size':12},'163 parameters inclu
 const cells=[];for(let i=0;i<97;i++){const n=document.createElement('button');n.className='buffer-cell';n.setAttribute('aria-label',`Replay slot ${i}`);n.onclick=()=>showTransition(i);document.getElementById('buffer').append(n);cells.push(n);}
 function showTransition(i){const t=game.agent.buffer[i];text('transition',t?`Slot ${i} · ${['left','stay','right'][t.a]} · return ${t.r.toFixed(3)} · terminal ${t.done} · priority ${t.priority.toFixed(3)}\nState [${t.s.map(v=>v.toFixed(2)).join(', ')}]\nNext [${t.ns.map(v=>v.toFixed(2)).join(', ')}]`:`Slot ${i} is empty.`);}
 document.getElementById('mistake').onclick=()=>{if(!game.agent.lastUpdate)return;paused=true;inspect=true;text('pause','Resume');renderUi();};
-const rankRows={};
-for(const type of ['priority','similar']) {
- rankRows[type]=[];
- for(let i=0;i<5;i++) {
-  const row=document.createElement('tr');
-  const fields=[];
-  for(let j=0;j<5;j++){const td=document.createElement('td');row.append(td);fields.push(td);}
-  document.getElementById(type+'-ranking').append(row);rankRows[type].push({row,fields});
- }
+const recentRows=[];
+for(let i=0;i<5;i++) {
+ const row=document.createElement('tr'),fields=[];
+ for(let j=0;j<5;j++){const td=document.createElement('td');row.append(td);fields.push(td);}
+ document.getElementById('recent-replay').append(row);recentRows.push({row,fields});
 }
 function renderRanking(a) {
- const ranking=a.ranking;
- text('ranking-note',ranking?`Sampling step ${ranking.step.toLocaleString()} · values before either weight update. Rank 1 is selected from each list; five candidates are shown, not five samples.`:'Training starts at 40 transitions. Rankings appear with the first sampling step.');
- for(const type of ['priority','similar']) rankRows[type].forEach(({row,fields},i)=>{
-  const t=ranking?.[type][i];row.hidden=!t;if(!t)return;
-  row.className=i===0?'selected-rank':'';
-  const values=[i===0?'1 · selected':String(i+1),String(t.slot),(type==='priority'?t.priority:t.distance).toFixed(4),['Left','Stay','Right'][t.action],t.reward.toFixed(3)];
+ text('ranking-note','The five most recently stored transitions, newest first. Colours mark selections from the latest sampling step.');
+ recentRows.forEach(({row,fields},i)=>{
+  row.hidden=i>=a.buffer.length;if(row.hidden)return;
+  const slot=(a.pos-1-i+97)%97,t=a.buffer[slot],p=a.samples[0]===slot,m=a.samples[1]===slot;
+  row.className=p&&m?'recent-both':p?'recent-priority':m?'recent-similar':'';
+  const values=[i===0?'Newest':String(i+1),String(slot),t.priority.toFixed(4),t.r.toFixed(3),p&&m?'Both':p?'Priority':m?'Similarity':'Not selected'];
   fields.forEach((field,j)=>field.textContent=values[j]);
  });
 }
@@ -60,7 +56,7 @@ function renderUi(){
  text('update-note',u?`Update ${u.step}, slot ${u.slot}: ${['left','stay','right'][u.a]} had Q ${u.q[u.a].toFixed(3)}, target ${u.target.toFixed(3)}, TD error ${u.td.toFixed(3)}. Error is clipped to [−1, 1]. Red paths received a nonzero weight change. Hover neurons for activation and bias changes. Resume for live values.`:'Blue shows the chosen action, which may be exploratory during training. Darker neurons have larger activations. Inspect an update to see the sampled past state and actual changed weights. A miss does not identify one neuron as responsible.');
  renderRanking(a);
  cells.forEach((n,i)=>{
-  const p=a.ranking?.priority.findIndex(t=>t.slot===i)??-1,m=a.ranking?.similar.findIndex(t=>t.slot===i)??-1;
+  const p=a.samples[0]===i?0:-1,m=a.samples[1]===i?0:-1;
   const selected=a.samples.includes(i);
   n.className='buffer-cell'+(a.buffer[i]?' filled':'')+(p>=0?' priority':'')+(m>=0?' similar':'')+(selected?' sampled':'');
   n.textContent=selected?'●':'';
