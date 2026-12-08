@@ -12,7 +12,7 @@ From this directory, run `python -m http.server 8082 --bind 127.0.0.1`, then ope
 - Play your agent: use arrows, A/D or the touch slider against this session's trained network. Focus the game for keyboard control.
 - Pretrained AI: challenge the supplied microcontroller checkpoint without modifying it.
 - Board A/B switch to training/session play. Pause freezes simulation; reset game clears scores and pending transitions but retains weights. New agent discards session training. Reload also clears session training.
-- Replay rankings show the top five priority and similarity candidates at the last sampling step, before updates. Orange marks priority, blue marks similarity, split colours mark overlap, and a dot marks each selected slot. Tables include the score, action and return; similarity candidates follow the original stride-four scan.
+- Replay shows the five most recently stored transitions, newest first. Orange marks priority selection, blue marks similarity selection and split colours mark both methods. Sampling remains unchanged.
 - Inspect latest update pauses the game and shows the actual replay sample, pre-update activations, TD error and nonzero weight changes. Click replay slots to read transitions.
 
 ## Implementation
